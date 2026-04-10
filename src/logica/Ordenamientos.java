@@ -1,69 +1,114 @@
 package logica;
 
-import modelo.Cita;
-import java.util.ArrayList;
-
+/**
+ * Algoritmos de ordenamiento para la matriz de citas.
+ *
+ * La columna usada para comparar es la 3 (hora), con formato HH:MM.
+ */
 public class Ordenamientos {
 
-    public static void burbuja(ArrayList<Cita> citas) {
-        int n = citas.size();
+    private static final int COL_HORA = 3;
 
+    public static void burbuja(String[][] citas, int n) {
         for (int i = 0; i < n - 1; i++) {
-
-            boolean huboIntercambio = false;
-
+            boolean intercambio = false;
             for (int j = 0; j < n - 1 - i; j++) {
-                String horaActual = citas.get(j).getHora();
-                String horaSiguiente = citas.get(j + 1).getHora();
-
-                if (horaActual.compareTo(horaSiguiente) > 0) {
-                    Cita temp = citas.get(j);
-                    citas.set(j, citas.get(j + 1));
-                    citas.set(j + 1, temp);
-                    huboIntercambio = true;
+                if (compararHora(citas[j][COL_HORA], citas[j + 1][COL_HORA]) > 0) {
+                    intercambiarFilas(citas, j, j + 1);
+                    intercambio = true;
                 }
             }
-            if (!huboIntercambio) {
+            if (!intercambio) {
                 break;
             }
         }
     }
 
-    public static void seleccion(ArrayList<Cita> citas) {
-        int n = citas.size();
-
+    public static void seleccion(String[][] citas, int n) {
         for (int i = 0; i < n - 1; i++) {
-            int indiceMenor = i;
+            int menor = i;
             for (int j = i + 1; j < n; j++) {
-                String horaJ = citas.get(j).getHora();
-                String horaMenor = citas.get(indiceMenor).getHora();
-
-                if (horaJ.compareTo(horaMenor) < 0) {
-                    indiceMenor = j;
+                if (compararHora(citas[j][COL_HORA], citas[menor][COL_HORA]) < 0) {
+                    menor = j;
                 }
             }
-
-            if (indiceMenor != i) {
-                Cita temp = citas.get(i);
-                citas.set(i, citas.get(indiceMenor));
-                citas.set(indiceMenor, temp);
+            if (menor != i) {
+                intercambiarFilas(citas, i, menor);
             }
         }
     }
 
-    public static void insercion(ArrayList<Cita> citas) {
-        int n = citas.size();
+    public static void insercion(String[][] citas, int n) {
         for (int i = 1; i < n; i++) {
-
-            Cita citaActual = citas.get(i);
+            String[] actual = copiarFila(citas[i]);
             int j = i - 1;
 
-            while (j >= 0 && citas.get(j).getHora().compareTo(citaActual.getHora()) > 0) {
-                citas.set(j + 1, citas.get(j));
+            while (j >= 0 && compararHora(citas[j][COL_HORA], actual[COL_HORA]) > 0) {
+                copiarFilaA(citas[j], citas[j + 1]);
                 j--;
             }
-
-            citas.set(j + 1, citaActual);
+            copiarFilaA(actual, citas[j + 1]);
         }
+    }
+
+    public static void shell(String[][] citas, int n) {
+        for (int gap = n / 2; gap > 0; gap /= 2) {
+            for (int i = gap; i < n; i++) {
+                String[] temp = copiarFila(citas[i]);
+                int j = i;
+
+                while (j >= gap && compararHora(citas[j - gap][COL_HORA], temp[COL_HORA]) > 0) {
+                    copiarFilaA(citas[j - gap], citas[j]);
+                    j -= gap;
+                }
+                copiarFilaA(temp, citas[j]);
+            }
+        }
+    }
+
+    public static void quickSort(String[][] citas, int inicio, int fin) {
+        if (inicio >= fin) {
+            return;
+        }
+
+        int pivote = particionar(citas, inicio, fin);
+        quickSort(citas, inicio, pivote - 1);
+        quickSort(citas, pivote + 1, fin);
+    }
+
+    private static int particionar(String[][] citas, int inicio, int fin) {
+        String horaPivote = citas[fin][COL_HORA];
+        int i = inicio - 1;
+
+        for (int j = inicio; j < fin; j++) {
+            if (compararHora(citas[j][COL_HORA], horaPivote) <= 0) {
+                i++;
+                intercambiarFilas(citas, i, j);
+            }
+        }
+
+        intercambiarFilas(citas, i + 1, fin);
+        return i + 1;
+    }
+
+    private static int compararHora(String h1, String h2) {
+        return h1.compareTo(h2);
+    }
+
+    private static void intercambiarFilas(String[][] matriz, int a, int b) {
+        String[] temp = matriz[a];
+        matriz[a] = matriz[b];
+        matriz[b] = temp;
+    }
+
+    private static String[] copiarFila(String[] fila) {
+        return new String[]{fila[0], fila[1], fila[2], fila[3]};
+    }
+
+    private static void copiarFilaA(String[] origen, String[] destino) {
+        destino[0] = origen[0];
+        destino[1] = origen[1];
+        destino[2] = origen[2];
+        destino[3] = origen[3];
     }
 }

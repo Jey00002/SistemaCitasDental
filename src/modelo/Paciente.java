@@ -25,7 +25,6 @@ public class Paciente {
         return edad;
     }
 
-    @Override
     public String toString() {
         return "Paciente{id=" + id + ", nombre='" + nombre + "', edad=" + edad + "}";
     }

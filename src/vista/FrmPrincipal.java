@@ -1,9 +1,7 @@
 package vista;
 
-import logica.GestorCitas;
-import logica.Ordenamientos;
-import modelo.Cita;
-import modelo.Paciente;
+import controlador.ControladorCitas;
+import modelo.ModeloCitas;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -14,16 +12,15 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
-import java.util.ArrayList;
 
 public class FrmPrincipal extends JFrame {
 
     private JTextField txtNombre, txtEdad, txtHora;
-    private JButton btnRegistrar, btnBurbuja, btnSeleccion, btnInsercion, btnLimpiar;
+    private JButton btnRegistrar, btnBurbuja, btnSeleccion, btnInsercion, btnShell, btnQuick, btnLimpiar;
     private JTable tablaCitas;
     private DefaultTableModel modeloTabla;
     private JLabel lblEstado, lblContador;
-    private GestorCitas gestor;
+    private ControladorCitas controlador;
 
     private static final Color BG_BASE = new Color(15, 17, 23);
     private static final Color BG_CARD = new Color(22, 27, 38);
@@ -40,7 +37,8 @@ public class FrmPrincipal extends JFrame {
     private static final Color TEXT_LBL = new Color(148, 163, 184);
 
     public FrmPrincipal() {
-        gestor = new GestorCitas();
+        ModeloCitas modelo = new ModeloCitas(100);
+        controlador = new ControladorCitas(modelo);
         inicializarUI();
     }
 
@@ -161,12 +159,18 @@ public class FrmPrincipal extends JFrame {
         btnBurbuja = botonOutline("Burbuja", ACCENT_BLUE, "O(n²) — Compara pares vecinos");
         btnSeleccion = botonOutline("Selección", ACCENT_ORG, "O(n²) — Busca el mínimo");
         btnInsercion = botonOutline("Inserción", ACCENT_PUR, "O(n²) — Inserta en posición");
+        btnShell = botonOutline("Shell Sort", ACCENT_TEAL, "Depende del gap — Mejora inserción");
+        btnQuick = botonOutline("Quick Sort", new Color(99, 102, 241), "O(n log n) promedio");
 
         card.add(btnBurbuja);
         card.add(Box.createVerticalStrut(7));
         card.add(btnSeleccion);
         card.add(Box.createVerticalStrut(7));
         card.add(btnInsercion);
+        card.add(Box.createVerticalStrut(7));
+        card.add(btnShell);
+        card.add(Box.createVerticalStrut(7));
+        card.add(btnQuick);
         card.add(Box.createVerticalStrut(12));
 
         JSeparator sep = new JSeparator();
@@ -301,7 +305,14 @@ public class FrmPrincipal extends JFrame {
                 return;
             }
 
-            gestor.agregarCita(new Cita(new Paciente(nombre, edad), hora));
+            // Guardamos la cita dentro de la matriz bidimensional del gestor.
+            // Cada registro ocupa una fila completa con 4 columnas.
+            boolean ok = controlador.registrarCita(nombre, String.valueOf(edad), hora);
+            if (!ok) {
+                error("No se pueden registrar más citas. Capacidad máxima: " + controlador.getCapacidad());
+                return;
+            }
+
             actualizarTabla();
             limpiarCampos();
             estado("✔  Cita registrada — " + nombre + " a las " + hora, ACCENT_TEAL);
@@ -311,7 +322,7 @@ public class FrmPrincipal extends JFrame {
             if (!hayCitas()) {
                 return;
             }
-            Ordenamientos.burbuja(gestor.obtenerCitas());
+            controlador.ordenarBurbuja();
             actualizarTabla();
             estado("Ordenamiento Burbuja aplicado.", ACCENT_BLUE);
         });
@@ -320,7 +331,7 @@ public class FrmPrincipal extends JFrame {
             if (!hayCitas()) {
                 return;
             }
-            Ordenamientos.seleccion(gestor.obtenerCitas());
+            controlador.ordenarSeleccion();
             actualizarTabla();
             estado(" Ordenamiento Selección aplicado.", ACCENT_ORG);
         });
@@ -329,20 +340,38 @@ public class FrmPrincipal extends JFrame {
             if (!hayCitas()) {
                 return;
             }
-            Ordenamientos.insercion(gestor.obtenerCitas());
+            controlador.ordenarInsercion();
             actualizarTabla();
             estado("  Ordenamiento Inserción aplicado.", ACCENT_PUR);
         });
 
+        btnShell.addActionListener(e -> {
+            if (!hayCitas()) {
+                return;
+            }
+            controlador.ordenarShell();
+            actualizarTabla();
+            estado("Ordenamiento Shell aplicado.", ACCENT_TEAL);
+        });
+
+        btnQuick.addActionListener(e -> {
+            if (!hayCitas()) {
+                return;
+            }
+            controlador.ordenarQuickSort();
+            actualizarTabla();
+            estado("Ordenamiento Quick Sort aplicado.", new Color(99, 102, 241));
+        });
+
         btnLimpiar.addActionListener(e -> {
-            if (gestor.obtenerCitas().isEmpty()) {
+            if (controlador.getCantidadCitas() == 0) {
                 return;
             }
             int ok = JOptionPane.showConfirmDialog(this,
                     "¿Eliminar todas las citas registradas?", "Confirmar",
                     JOptionPane.YES_NO_OPTION);
             if (ok == JOptionPane.YES_OPTION) {
-                gestor.limpiarCitas();
+                controlador.limpiarCitas();
                 actualizarTabla();
                 estado("○  Lista de citas limpiada.", ACCENT_RED);
             }
@@ -352,16 +381,20 @@ public class FrmPrincipal extends JFrame {
     private void actualizarTabla() {
         modeloTabla.setRowCount(0);
         int n = 1;
-        for (Cita c : gestor.obtenerCitas()) {
+        String[][] citas = controlador.obtenerCitasActivas();
+
+        // Recorremos cada fila de la matriz para mostrarla en la JTable.
+        // fila[i][0]=ID, fila[i][1]=Nombre, fila[i][2]=Edad, fila[i][3]=Hora
+        for (String[] fila : citas) {
             modeloTabla.addRow(new Object[]{
                 n++,
-                c.getPaciente().getId(),
-                "  " + c.getPaciente().getNombre(),
-                c.getPaciente().getEdad(),
-                c.getHora()
+                fila[0],
+                "  " + fila[1],
+                fila[2],
+                fila[3]
             });
         }
-        int t = gestor.obtenerCitas().size();
+        int t = controlador.getCantidadCitas();
         lblContador.setText(t + (t == 1 ? " cita" : " citas"));
     }
 
@@ -386,7 +419,7 @@ public class FrmPrincipal extends JFrame {
     }
 
     private boolean hayCitas() {
-        if (gestor.obtenerCitas().isEmpty()) {
+        if (controlador.getCantidadCitas() == 0) {
             error("No hay citas registradas.");
             return false;
         }

@@ -18,7 +18,6 @@ public class Cita {
         return hora;
     }
 
-    @Override
     public String toString() {
         return "Cita{hora='" + hora + "', paciente=" + paciente.getNombre() + "}";
     }
